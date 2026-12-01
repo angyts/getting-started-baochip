@@ -211,7 +211,53 @@ The exact volume name can differ by firmware/host. Use the name Finder actually 
 
 **An apparently empty BAOCHIP root folder can be normal.** Boot1 implements a virtual FAT32 update disk (the volume is generated from a sparse FAT32 image in `bao1x-boot/boot1/src/platform/bao1x/usb/fat32_base.rs`). It is an update target, not a USB stick pre-populated with the firmware images. Do not create folders or expect the new UF2 files to be present before copying. The Boot1 USB handler parses incoming 512-byte writes as UF2 sectors and programs valid records to the appropriate update partition. A blank-looking Finder window by itself does not mean the update drive is broken.
 
-#### D. Copy the three UF2 images
+#### D. Recommended alternative on macOS: send UF2 over the Boot1 serial console
+
+**Use this route if copying to `/Volumes/BAOCHIP` stalls or Finder/macOS stops responding.** The mass-storage route is supported by Boot1, but during the 1 December 2026 session, macOS hung while `cp` wrote even the small `loader.uf2`; listing the mounted volume also blocked. The board's Boot1 serial console remained responsive after reconnecting.
+
+This Xous checkout includes a dedicated sender: [`bao1x-boot/uf2send.py`](https://github.com/betrusted-io/xous-core/blob/v0.10.1/bao1x-boot/uf2send.py). It reads each UF2 file in 512-byte blocks, sends each block as a base64 `uf2` command over the Boot1 serial REPL, waits for the matching `Wrote <length> to <address>` acknowledgement, and retries a block if the acknowledgement times out. Boot1 implements the matching `uf2 [base64 data]` REPL command. This is a source-supported alternative; it has not yet been exercised in this user's session.
+
+1. Keep Dabao in Boot1 mode. The same physical entry sequence is: hold PROG while plugging in USB, press RESET once, then release the buttons.
+2. Close the serial terminal program (for example `tio`) so the sender can exclusively open the serial port. Do not issue `boot` yet.
+3. In a separate Mac Terminal, from the Xous checkout, activate the Python environment you use for this project. The sender requires `pyserial` and `progressbar2`:
+   
+   ```sh
+   python3 -m pip install pyserial progressbar2
+   ```
+4. List the serial ports:
+   
+   ```sh
+   python3 bao1x-boot/uf2send.py --list-ports
+   ```
+5. Use the Boot1 console port (in the 1 December session it was `/dev/cu.usbmodemHKCZN01`; the suffix can change after reconnecting). Send one file at a time, waiting for `[SUCCESS] All blocks transferred successfully!` before starting the next:
+   
+   ```sh
+   python3 bao1x-boot/uf2send.py \
+     -p /dev/cu.usbmodemHKCZN01 \
+     target/riscv32imac-unknown-xous-elf/release/loader.uf2
+
+   python3 bao1x-boot/uf2send.py \
+     -p /dev/cu.usbmodemHKCZN01 \
+     target/riscv32imac-unknown-xous-elf/release/xous.uf2
+
+   python3 bao1x-boot/uf2send.py \
+     -p /dev/cu.usbmodemHKCZN01 \
+     target/riscv32imac-unknown-xous-elf/release/apps.uf2
+   ```
+
+   Replace the port with the one reported for the current Boot1 connection. The order is loader, Xous kernel, then apps. The script defaults to 1,000,000 baud and includes per-block acknowledgement/retry handling.
+6. If a transfer reports failed blocks or the serial port disconnects, stop. Record the file and block number; do not blindly move on to the next image. Re-enter Boot1 and inspect the state before retrying.
+7. After all three files report success, close the sender and reboot/boot into Xous using the normal Boot1 flow, then verify the Xous version and console commands.
+
+**Do not run the serial sender while `tio` or another program owns the same serial port.** The sender itself changes Boot1 local echo off for the transfer and restores it when finished.
+
+#### E. Mass-storage method (supported, but not preferred after the observed macOS hang)
+
+The Boot1 USB mass-storage implementation presents a virtual FAT32 update disk. An empty Finder root can be normal. It parses incoming 512-byte writes as UF2 sectors and programs valid UF2 records. However, because macOS blocked on `cp loader.uf2` in this session, do not keep retrying this method on the same setup. Use the serial sender above instead.
+
+If the mass-storage path is used on another host or after the cause is fixed, copy exactly these three files to the mounted update volume, one at a time, in the order loader, xous, apps. Do not copy `.img`, `.bin`, `xous-kernel`, source files, or the whole release folder.
+
+
 
 Keep the three files in the release directory and copy them to the mounted Boot1 mass-storage volume **one at a time**, in this order:
 
