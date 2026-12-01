@@ -304,7 +304,19 @@ The final transfer, `apps.uf2`, also completed successfully over serial on 1 Dec
 - Elapsed time reported: approximately 13 seconds.
 - Final result: `[SUCCESS] All blocks transferred successfully!`
 
-**All three images were transferred successfully in this session.** This confirms Boot1 acknowledged every UF2 block for the loader, kernel and apps images. The device has not yet been rebooted into the new Xous image in this record; boot and runtime verification are the next steps.
+**All three images were transferred successfully in this session.** This confirms Boot1 acknowledged every UF2 block for the loader, kernel and apps images. All three images were transferred successfully in this session. This confirms Boot1 acknowledged every UF2 block for the loader, kernel and apps images.
+
+**Post-flash boot verification — 1 December 2026:** After entering `boot`, the device re-enumerated as `/dev/cu.usbmodemHKCZN03`. The Xous console reported:
+
+```text
+Commands: echo, ver, trng, i2cdetect, i2sclock, test, usb, ws2812, touch
+Xous version: v0.10.1-0-gbcfdca404
+Tue, 1 Dec 2026 11:52:07 +0630
+[console] i2sclock status
+STOPPED
+```
+
+This confirms that the new Xous firmware booted and the rebuilt `i2sclock` command is registered and callable. `STOPPED` is the expected idle status before starting a test. Runtime waveform and audible-output validation are still pending.
 
 #### E. USB mass-storage method (fallback)
 
