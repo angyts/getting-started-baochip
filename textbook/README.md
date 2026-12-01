@@ -4,6 +4,21 @@ A practical course for software developers, using C/Rust analogies and BaoBAB as
 
 Chapters 1–20 consolidate the earlier lessons; 21–30 extend the curriculum. Earlier chapters are reconstructed summaries rather than verbatim chat transcripts. Examples are educational, not verified board drivers. Do not flash or provision hardware based on illustrative addresses. Use disposable testnet keys only.
 
+## Expanded reading material
+
+Read these volumes in order, or jump directly to the topic you need. The original chapter summaries below serve as a quick revision guide.
+
+| Volume | Chapters |
+|---|---|
+| [Foundations](01-foundations.md) | 1–4 |
+| [Operating systems](02-operating-systems.md) | 5–8 |
+| [Security and silicon](03-security-and-silicon.md) | 9–12 |
+| [Electronics and PCB design](04-electronics-and-pcb.md) | 13–16 |
+| [Audio, displays and USB](05-peripherals.md) | 17–19 |
+| [Firmware and advanced systems](06-firmware-and-advanced.md) | 20–30 |
+
+The expanded volumes include worked examples, diagrams and review answers. They are study notes rather than a verbatim transcript; code has not been compiled or tested on Dabao.
+
 ## Contents
 
 - [01. Understanding the SoC](#01-understanding-the-soc)
