@@ -128,13 +128,17 @@ This resolved the failure. The missing `objcopy` and `objdump` executables were 
 
 Result: `target/riscv32imac-unknown-xous-elf/release/{apps,loader,xous}.uf2` all generated. Kernel image reported 1,172,224 bytes with 2,211,840 bytes remaining in its allocated image region (not free SRAM). All three were signed using `devkey/dev.key`, per build log.
 
-### Flashing a rebuilt Dabao Xous firmware (human-readable procedure)
+### Flashing a rebuilt Dabao Xous firmware
 
-This procedure was exercised on a Dabao development board on 1 December 2026. It updates the **loader**, **Xous kernel**, and **application** partitions through Boot1's USB mass-storage / UF2 update path. It does not rewrite immutable Boot0.
+This procedure updates the **loader**, **Xous kernel**, and **application** partitions through Boot1. It does not rewrite immutable Boot0.
+
+> **Remember: the three files to send are `loader.uf2`, `xous.uf2`, and `apps.uf2`.**
+>
+> Do not send `.img`, `.bin`, `xous-kernel`, source files, or the entire release folder.
 
 #### A. Build the three UF2 images
 
-Use a Xous source checkout configured for Dabao. In this session the clean reconstruction workspace was `~/Documents/Code/xous-recovery`; the original `xous-core` checkout was left untouched.
+Use a Xous source checkout configured for Dabao. In the 1 December 2026 session the clean reconstruction workspace was `~/Documents/Code/xous-recovery`; the original `xous-core` checkout was left untouched.
 
 From the Xous checkout:
 
@@ -157,116 +161,142 @@ cp target/riscv32imac-unknown-xous-elf/release/build/utralib/SVD_PATH \
 cargo xtask dabao dabao-console
 ```
 
-This is a local workaround, not an upstream source fix. Do not invent the file contents or copy a manifest from another target/build. Inspect the generated manifest first. A permanent fix should make the build-system path consistent with Cargo's actual `OUT_DIR`.
+This is a local workaround, not an upstream source fix. Inspect the generated manifest first; do not invent its contents or copy a manifest from another target/build.
 
-The successful build produced these files:
+The three output files are in:
 
 ```text
-target/riscv32imac-unknown-xous-elf/release/loader.uf2
-target/riscv32imac-unknown-xous-elf/release/xous.uf2
-target/riscv32imac-unknown-xous-elf/release/apps.uf2
+target/riscv32imac-unknown-xous-elf/release/
+    loader.uf2
+    xous.uf2
+    apps.uf2
 ```
 
-#### B. Verify the firmware files before connecting the board
+#### B. Verify the firmware files
 
 From the Xous checkout:
 
 ```sh
-cd target/riscv32imac-unknown-xous-elf/release
-ls -lhT loader.uf2 xous.uf2 apps.uf2
-shasum -a 256 loader.uf2 xous.uf2 apps.uf2
-file loader.uf2 xous.uf2 apps.uf2
+FW=target/riscv32imac-unknown-xous-elf/release
+ls -lhT "$FW/loader.uf2" "$FW/xous.uf2" "$FW/apps.uf2"
+shasum -a 256 "$FW/loader.uf2" "$FW/xous.uf2" "$FW/apps.uf2"
+file "$FW/loader.uf2" "$FW/xous.uf2" "$FW/apps.uf2"
 ```
 
-For the 1 December 2026 build, the recorded results were:
+Recorded results for the 1 December 2026 build:
 
-| File | Size (reported) | UF2 start address | Blocks | SHA-256 |
+| File | Size | UF2 start address | Blocks | SHA-256 |
 |---|---:|---:|---:|---|
 | `loader.uf2` | 174 KB | `0x60060000` | 347 | `f0460c2c58a549d49f6b4ab1c9d6eeb504b61d4782780197c4076e1826bb294e` |
 | `xous.uf2` | 2.2 MB | `0x6009fd00` | 4,579 | `7794b0273801515b0985520f0416af7159fd7114be0d44936f3be3e8ef95b86c` |
 | `apps.uf2` | 562 KB | `0x602ffd00` | 1,123 | `2af2842b5c705253ae4d8f533501670cdcafcfb35242fa836e584f0866c8987e` |
 
-All three reported UF2 family ID `0xa7d76373`. These hashes identify this build only; rebuilds can produce different hashes.
+All three were identified as UF2 firmware images with family ID `0xa7d76373`. These hashes identify this exact build; rebuilding may change them.
 
-#### C. Enter the removable-drive update mode
+#### C. Enter Dabao Boot1 update mode
 
-The tested Dabao button sequence is:
+The tested button sequence is:
 
-1. Connect the USB data cable to the Mac **while holding PROG**.
-2. While still holding PROG, press RESET once.
-3. Release the buttons.
-4. Wait for the removable USB drive to appear on the Mac (the volume was named `BAOCHIP` in this session).
+1. Hold **PROG**.
+2. Plug the USB data cable into the Mac while still holding PROG.
+3. Press **RESET once**.
+4. Release the buttons.
+5. Wait for the Boot1 USB devices to appear.
 
-In other words: **plug in while holding PROG → press RESET once → release the buttons → wait for the drive**.
+Boot1 exposes a serial console and a USB mass-storage update volume. The serial device name may change after reconnecting. In the 1 December session it was:
 
-If the removable drive does not appear, do not copy files to some other volume. Recheck the cable is a data cable and repeat the entry sequence.
-
-On macOS, confirm the expected volume is mounted:
-
-```sh
-ls -lah /Volumes/BAOCHIP
+```text
+/dev/cu.usbmodemHKCZN01
 ```
 
-The exact volume name can differ by firmware/host. Use the name Finder actually shows; do not assume `BAOCHIP` if it is different.
+#### D. Recommended on macOS: transfer UF2 over the Boot1 serial console
 
-**An apparently empty BAOCHIP root folder can be normal.** Boot1 implements a virtual FAT32 update disk (the volume is generated from a sparse FAT32 image in `bao1x-boot/boot1/src/platform/bao1x/usb/fat32_base.rs`). It is an update target, not a USB stick pre-populated with the firmware images. Do not create folders or expect the new UF2 files to be present before copying. The Boot1 USB handler parses incoming 512-byte writes as UF2 sectors and programs valid records to the appropriate update partition. A blank-looking Finder window by itself does not mean the update drive is broken.
+**Use this method if Finder/`cp` mass-storage transfers hang.** During the 1 December session, macOS hung while copying even the small `loader.uf2`; attempts to list the mounted volume also blocked. Unplugging Dabao released the blocked host processes. Boot1 serial remained available after re-entering update mode.
 
-#### D. Recommended alternative on macOS: send UF2 over the Boot1 serial console
+The Xous source checkout contains a purpose-built sender: [`bao1x-boot/uf2send.py`](https://github.com/betrusted-io/xous-core/blob/v0.10.1/bao1x-boot/uf2send.py). It:
+- Reads each UF2 image as 512-byte blocks.
+- Sends each block as a base64 `uf2` command over the Boot1 serial REPL.
+- Waits for a matching `Wrote <length> to <address>` acknowledgement.
+- Retries individual blocks (three attempts by default) and reports failed blocks.
 
-**Use this route if copying to `/Volumes/BAOCHIP` stalls or Finder/macOS stops responding.** The mass-storage route is supported by Boot1, but during the 1 December 2026 session, macOS hung while `cp` wrote even the small `loader.uf2`; listing the mounted volume also blocked. The board's Boot1 serial console remained responsive after reconnecting.
+The Boot1 REPL implements the matching `uf2 [base64 data]` command. This is a source-supported transfer path.
 
-This Xous checkout includes a dedicated sender: [`bao1x-boot/uf2send.py`](https://github.com/betrusted-io/xous-core/blob/v0.10.1/bao1x-boot/uf2send.py). It reads each UF2 file in 512-byte blocks, sends each block as a base64 `uf2` command over the Boot1 serial REPL, waits for the matching `Wrote <length> to <address>` acknowledgement, and retries a block if the acknowledgement times out. Boot1 implements the matching `uf2 [base64 data]` REPL command. This is a source-supported alternative; it has not yet been exercised in this user's session.
+**1. Install the Python dependencies**
 
-1. Keep Dabao in Boot1 mode. The same physical entry sequence is: hold PROG while plugging in USB, press RESET once, then release the buttons.
-2. Close the serial terminal program (for example `tio`) so the sender can exclusively open the serial port. Do not issue `boot` yet.
-3. In a separate Mac Terminal, from the Xous checkout, activate the Python environment you use for this project. The sender requires `pyserial` and `progressbar2`:
-   
-   ```sh
-   python3 -m pip install pyserial progressbar2
-   ```
-4. List the serial ports:
-   
-   ```sh
-   python3 bao1x-boot/uf2send.py --list-ports \
+From the Xous checkout, activate your project virtual environment if you use one, then run:
+
+```sh
+python3 -m pip install pyserial progressbar2
+```
+
+**2. Find the Boot1 serial port**
+
+Close `tio`, `screen`, or any other terminal program first if it currently owns the Boot1 serial port. Then run:
+
+```sh
+python3 bao1x-boot/uf2send.py --list-ports \
   target/riscv32imac-unknown-xous-elf/release/loader.uf2
-   ```
-5. Note: this script's argument parser still requires a positional UF2 path even with `--list-ports`; supply the loader path as shown above. The list-only branch exits before opening or sending that file. Use the Boot1 console port (in the 1 December session it was `/dev/cu.usbmodemHKCZN01`; the suffix can change after reconnecting). Send one file at a time, waiting for `[SUCCESS] All blocks transferred successfully!` before starting the next:
-   
-   ```sh
-   python3 bao1x-boot/uf2send.py \
-     -p /dev/cu.usbmodemHKCZN01 \
-     target/riscv32imac-unknown-xous-elf/release/loader.uf2
+```
 
-   python3 bao1x-boot/uf2send.py \
-     -p /dev/cu.usbmodemHKCZN01 \
-     target/riscv32imac-unknown-xous-elf/release/xous.uf2
+The script has a small argument-parser quirk: it requires a positional UF2 filename even with `--list-ports`. The list-only branch exits before opening or sending that file, so the command above only lists ports.
 
-   python3 bao1x-boot/uf2send.py \
-     -p /dev/cu.usbmodemHKCZN01 \
-     target/riscv32imac-unknown-xous-elf/release/apps.uf2
-   ```
+Choose the Dabao Boot1 port, usually named something like `/dev/cu.usbmodem...`. Do not assume the suffix is always `HKCZN01`; use the current port printed by the command.
 
-   Replace the port with the one reported for the current Boot1 connection. The order is loader, Xous kernel, then apps. The script defaults to 1,000,000 baud and includes per-block acknowledgement/retry handling.
-6. If a transfer reports failed blocks or the serial port disconnects, stop. Record the file and block number; do not blindly move on to the next image. Re-enter Boot1 and inspect the state before retrying.
-7. After all three files report success, close the sender and reboot/boot into Xous using the normal Boot1 flow, then verify the Xous version and console commands.
+**3. Send the three files, one at a time, in this exact order**
 
-**Do not run the serial sender while `tio` or another program owns the same serial port.** The sender itself changes Boot1 local echo off for the transfer and restores it when finished.
+Run these commands from the Xous checkout. Replace the serial port if yours differs:
 
-#### E. Mass-storage method (supported, but not preferred after the observed macOS hang)
+```sh
+python3 bao1x-boot/uf2send.py \
+  -p /dev/cu.usbmodemHKCZN01 \
+  target/riscv32imac-unknown-xous-elf/release/loader.uf2
+```
 
-The Boot1 USB mass-storage implementation presents a virtual FAT32 update disk. An empty Finder root can be normal. It parses incoming 512-byte writes as UF2 sectors and programs valid UF2 records. However, because macOS blocked on `cp loader.uf2` in this session, do not keep retrying this method on the same setup. Use the serial sender above instead.
+Wait for:
 
-If the mass-storage path is used on another host or after the cause is fixed, copy exactly these three files to the mounted update volume, one at a time, in the order loader, xous, apps. Do not copy `.img`, `.bin`, `xous-kernel`, source files, or the whole release folder.
+```text
+[SUCCESS] All blocks transferred successfully!
+```
 
+Only then send the Xous kernel:
 
+```sh
+python3 bao1x-boot/uf2send.py \
+  -p /dev/cu.usbmodemHKCZN01 \
+  target/riscv32imac-unknown-xous-elf/release/xous.uf2
+```
 
-Keep the three files in the release directory and copy them to the mounted Boot1 mass-storage volume **one at a time**, in this order:
+Wait for the same success message, then send the applications:
 
-1. `loader.uf2`
-2. `xous.uf2`
-3. `apps.uf2`
+```sh
+python3 bao1x-boot/uf2send.py \
+  -p /dev/cu.usbmodemHKCZN01 \
+  target/riscv32imac-unknown-xous-elf/release/apps.uf2
+```
 
-Example, when the mounted volume is named `BAOCHIP`:
+Do not run all three commands together. Wait for each transfer to finish before starting the next. Do not run `tio` or another serial terminal at the same time as the sender.
+
+**4. If a serial transfer fails**
+
+If the sender reports failed blocks, retries exhausted, or a serial disconnect, stop. Record the filename, block number and full output. Do not proceed to the next image until the failure has been investigated. Re-enter Boot1 if necessary.
+
+**Observed result on 1 December 2026:** `loader.uf2` transferred successfully over serial:
+- 347 total blocks.
+- 347 successful.
+- 0 failed.
+- 0 retries.
+- Elapsed time reported: approximately 4 seconds.
+- Final result: `[SUCCESS] All blocks transferred successfully!`
+
+At the time this note was written, `xous.uf2` and `apps.uf2` had **not yet been transferred**. Do not treat the complete firmware update as finished until both also report success.
+
+#### E. USB mass-storage method (fallback)
+
+Boot1 also supports UF2 updates through its virtual FAT32 mass-storage volume. An apparently empty `BAOCHIP` root folder can be normal: it is a virtual update disk, not a USB drive pre-populated with firmware files.
+
+The volume was visible in Finder in this session, but macOS `cp` stalled on `loader.uf2` and other filesystem/USB inspection commands also blocked. **Do not keep retrying the mass-storage method on the same Mac/connection after this failure. Use the serial method above.**
+
+If mass-storage copying is used on another host or after the cause is fixed, copy exactly these files, one at a time, in order: `loader.uf2`, `xous.uf2`, `apps.uf2`. Example when the volume is named `BAOCHIP`:
 
 ```sh
 FW="$HOME/Documents/Code/xous-recovery/target/riscv32imac-unknown-xous-elf/release"
@@ -275,22 +305,24 @@ cp "$FW/xous.uf2" /Volumes/BAOCHIP/
 cp "$FW/apps.uf2" /Volumes/BAOCHIP/
 ```
 
-Wait for each copy to finish before starting the next. The UF2 bootloader consumes the file and programs the partition encoded by the UF2 blocks; the files are not ordinary documents to keep on the volume. If the volume disappears or the board resets during an update, stop and inspect the board's state rather than blindly repeating a partial sequence.
+Wait for each copy to finish. If the drive disappears or the host blocks, stop and diagnose the connection rather than launching more copies.
 
-#### E. Boot and verify
+#### F. Boot and verify Xous
 
-After all three transfers have completed, allow the board to finish its update/reboot cycle. Reconnect to the new USB serial device (the device name can change after reboot). On the Xous console, start with:
+After **all three** images report successful transfer, return to the Boot1 console and boot the next stage using the normal Boot1 boot flow. The serial device name may change as USB re-enumerates.
+
+On the Xous console, begin with:
 
 ```text
 help
 ver xous
 ```
 
-For the BIO audio experiment built in this session, the console should also expose the `i2sclock` command. Confirm command availability before running hardware tests; start with `i2sclock status` or the pin audit, not tone playback.
+For the BIO audio build in this session, check that the `i2sclock` command is present. Start with `i2sclock status` or the pin audit; do not start with tone playback.
 
-#### F. Keep a recovery copy
+#### G. Keep a recovery copy
 
-The 27 November 2026 backup was kept separately at:
+The 27 November 2026 backup is kept separately at:
 
 ```text
 ~/Documents/Code/baobab-xous-backup/
@@ -299,17 +331,16 @@ The 27 November 2026 backup was kept separately at:
     apps.uf2
 ```
 
-Do not overwrite this backup when rebuilding. Keep a copy of the new three-image set and its SHA-256 list as well.
+Do not overwrite this backup. Keep a copy of each new three-image build and its SHA-256 list as well.
 
-#### Security and safety notes
+#### H. Security and safety notes
 
-- This procedure is for the already-audited development Dabao discussed in this notebook. It is not a generic recipe for an arbitrary production Baochip.
+- This procedure is for the already-audited development Dabao in this notebook. It is not a generic recipe for an arbitrary production Baochip.
 - These images were signed with the local development key `devkey/dev.key`. Boot1's developer-key policy can invoke irreversible secret erasure. Treat this as a development-device operation; do not experiment on a provisioned production device.
 - Do not run `self_destruct`, `lockdown`, unreviewed IFR commands, or direct RRAM register writes as part of firmware updating.
-- Never interrupt a transfer intentionally. If a copy or volume operation fails, record which image was being transferred and inspect Boot1 state before retrying.
+- Do not intentionally interrupt an active transfer. If a transfer fails, record exactly which file was being sent and inspect Boot1 state before retrying.
 - Updating loader, kernel and app partitions does not rewrite immutable Boot0.
 
-Previous console observations from the initial November build remain below where relevant.
 ## Xous processes and memory (observed)
 
 `test proc` reported eight processes:
