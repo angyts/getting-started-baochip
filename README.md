@@ -296,7 +296,15 @@ The next transfer, `xous.uf2`, also completed successfully over serial on 1 Dece
 - Elapsed time reported: approximately 55 seconds.
 - Final result: `[SUCCESS] All blocks transferred successfully!`
 
-At this point, `apps.uf2` is the only remaining image not yet transferred. Do not treat the complete firmware update as finished until it also reports success.
+The final transfer, `apps.uf2`, also completed successfully over serial on 1 December 2026:
+- 1,123 total blocks.
+- 1,123 successful.
+- 0 failed.
+- 0 retries.
+- Elapsed time reported: approximately 13 seconds.
+- Final result: `[SUCCESS] All blocks transferred successfully!`
+
+**All three images were transferred successfully in this session.** This confirms Boot1 acknowledged every UF2 block for the loader, kernel and apps images. The device has not yet been rebooted into the new Xous image in this record; boot and runtime verification are the next steps.
 
 #### E. USB mass-storage method (fallback)
 
