@@ -227,9 +227,10 @@ This Xous checkout includes a dedicated sender: [`bao1x-boot/uf2send.py`](https:
 4. List the serial ports:
    
    ```sh
-   python3 bao1x-boot/uf2send.py --list-ports
+   python3 bao1x-boot/uf2send.py --list-ports \
+  target/riscv32imac-unknown-xous-elf/release/loader.uf2
    ```
-5. Use the Boot1 console port (in the 1 December session it was `/dev/cu.usbmodemHKCZN01`; the suffix can change after reconnecting). Send one file at a time, waiting for `[SUCCESS] All blocks transferred successfully!` before starting the next:
+5. Note: this script's argument parser still requires a positional UF2 path even with `--list-ports`; supply the loader path as shown above. The list-only branch exits before opening or sending that file. Use the Boot1 console port (in the 1 December session it was `/dev/cu.usbmodemHKCZN01`; the suffix can change after reconnecting). Send one file at a time, waiting for `[SUCCESS] All blocks transferred successfully!` before starting the next:
    
    ```sh
    python3 bao1x-boot/uf2send.py \
