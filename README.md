@@ -209,6 +209,8 @@ ls -lah /Volumes/BAOCHIP
 
 The exact volume name can differ by firmware/host. Use the name Finder actually shows; do not assume `BAOCHIP` if it is different.
 
+**An apparently empty BAOCHIP root folder can be normal.** Boot1 implements a virtual FAT32 update disk (the volume is generated from a sparse FAT32 image in `bao1x-boot/boot1/src/platform/bao1x/usb/fat32_base.rs`). It is an update target, not a USB stick pre-populated with the firmware images. Do not create folders or expect the new UF2 files to be present before copying. The Boot1 USB handler parses incoming 512-byte writes as UF2 sectors and programs valid records to the appropriate update partition. A blank-looking Finder window by itself does not mean the update drive is broken.
+
 #### D. Copy the three UF2 images
 
 Keep the three files in the release directory and copy them to the mounted Boot1 mass-storage volume **one at a time**, in this order:
