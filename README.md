@@ -128,35 +128,139 @@ This resolved the failure. The missing `objcopy` and `objdump` executables were 
 
 Result: `target/riscv32imac-unknown-xous-elf/release/{apps,loader,xous}.uf2` all generated. Kernel image reported 1,172,224 bytes with 2,211,840 bytes remaining in its allocated image region (not free SRAM). All three were signed using `devkey/dev.key`, per build log.
 
-### Flash and boot observations
+### Flashing a rebuilt Dabao Xous firmware (human-readable procedure)
 
-The three UF2 files were transferred through the `BAOCHIP` USB volume; confirm volume and image paths before copying. Copy separately and stop if volume disappears unexpectedly:
+This procedure was exercised on a Dabao development board on 1 December 2026. It updates the **loader**, **Xous kernel**, and **application** partitions through Boot1's USB mass-storage / UF2 update path. It does not rewrite immutable Boot0.
+
+#### A. Build the three UF2 images
+
+Use a Xous source checkout configured for Dabao. In this session the clean reconstruction workspace was `~/Documents/Code/xous-recovery`; the original `xous-core` checkout was left untouched.
+
+From the Xous checkout:
 
 ```sh
-FW=target/riscv32imac-unknown-xous-elf/release
+cargo xtask dabao dabao-console
+```
+
+A local packaging workaround was needed for this Xous revision. The utralib build script generated `SVD_PATH` under `release/build/utralib/`, while `xtask` looked one directory higher. The generated manifest was inspected and contained the two expected Bao1x SVD inputs:
+
+```text
+utralib/bao1x/core.svd
+utralib/bao1x/bao1x_peri.svd
+```
+
+For this build only, a copy was placed at the path expected by `xtask`:
+
+```sh
+cp target/riscv32imac-unknown-xous-elf/release/build/utralib/SVD_PATH \
+   target/riscv32imac-unknown-xous-elf/release/build/SVD_PATH
+cargo xtask dabao dabao-console
+```
+
+This is a local workaround, not an upstream source fix. Do not invent the file contents or copy a manifest from another target/build. Inspect the generated manifest first. A permanent fix should make the build-system path consistent with Cargo's actual `OUT_DIR`.
+
+The successful build produced these files:
+
+```text
+target/riscv32imac-unknown-xous-elf/release/loader.uf2
+target/riscv32imac-unknown-xous-elf/release/xous.uf2
+target/riscv32imac-unknown-xous-elf/release/apps.uf2
+```
+
+#### B. Verify the firmware files before connecting the board
+
+From the Xous checkout:
+
+```sh
+cd target/riscv32imac-unknown-xous-elf/release
+ls -lhT loader.uf2 xous.uf2 apps.uf2
+shasum -a 256 loader.uf2 xous.uf2 apps.uf2
+file loader.uf2 xous.uf2 apps.uf2
+```
+
+For the 1 December 2026 build, the recorded results were:
+
+| File | Size (reported) | UF2 start address | Blocks | SHA-256 |
+|---|---:|---:|---:|---|
+| `loader.uf2` | 174 KB | `0x60060000` | 347 | `f0460c2c58a549d49f6b4ab1c9d6eeb504b61d4782780197c4076e1826bb294e` |
+| `xous.uf2` | 2.2 MB | `0x6009fd00` | 4,579 | `7794b0273801515b0985520f0416af7159fd7114be0d44936f3be3e8ef95b86c` |
+| `apps.uf2` | 562 KB | `0x602ffd00` | 1,123 | `2af2842b5c705253ae4d8f533501670cdcafcfb35242fa836e584f0866c8987e` |
+
+All three reported UF2 family ID `0xa7d76373`. These hashes identify this build only; rebuilds can produce different hashes.
+
+#### C. Enter the removable-drive update mode
+
+The tested Dabao button sequence is:
+
+1. Connect the USB data cable to the Mac **while holding PROG**.
+2. While still holding PROG, press RESET once.
+3. Release the buttons.
+4. Wait for the removable USB drive to appear on the Mac (the volume was named `BAOCHIP` in this session).
+
+In other words: **plug in while holding PROG → press RESET once → release the buttons → wait for the drive**.
+
+If the removable drive does not appear, do not copy files to some other volume. Recheck the cable is a data cable and repeat the entry sequence.
+
+On macOS, confirm the expected volume is mounted:
+
+```sh
+ls -lah /Volumes/BAOCHIP
+```
+
+The exact volume name can differ by firmware/host. Use the name Finder actually shows; do not assume `BAOCHIP` if it is different.
+
+#### D. Copy the three UF2 images
+
+Keep the three files in the release directory and copy them to the mounted Boot1 mass-storage volume **one at a time**, in this order:
+
+1. `loader.uf2`
+2. `xous.uf2`
+3. `apps.uf2`
+
+Example, when the mounted volume is named `BAOCHIP`:
+
+```sh
+FW="$HOME/Documents/Code/xous-recovery/target/riscv32imac-unknown-xous-elf/release"
 cp "$FW/loader.uf2" /Volumes/BAOCHIP/
 cp "$FW/xous.uf2" /Volumes/BAOCHIP/
 cp "$FW/apps.uf2" /Volumes/BAOCHIP/
 ```
 
-Flashing development-key images can trigger irreversible device-secret erasure. Back up important provisioning information before doing this on any other board.
+Wait for each copy to finish before starting the next. The UF2 bootloader consumes the file and programs the partition encoded by the UF2 blocks; the files are not ordinary documents to keep on the volume. If the volume disappears or the board resets during an update, stop and inspect the board's state rather than blindly repeating a partial sequence.
 
-Boot1 USB port was `/dev/cu.usbmodemHKCZN01`. Typing `boot` disconnected the serial interface; Xous re-enumerated at `/dev/cu.usbmodemHKCZN03`. `brew install tio`; `tio <actual port>`; exit tio with Ctrl-T then Q. `screen` shortcut confusion occurred: typed `k`/`K`/`:quit` reached Boot1 instead of Screen. `pkill screen` from another terminal ended the host session.
+#### E. Boot and verify
 
-Xous console confirmed:
+After all three transfers have completed, allow the board to finish its update/reboot cycle. Reconnect to the new USB serial device (the device name can change after reboot). On the Xous console, start with:
 
 ```text
-[console] help
-Commands: echo, ver, trng, i2cdetect, test, usb, ws2812, touch
-[console] ver xous
-Xous version: v0.10.1-0-gbcfdca404
-Sun, 22 Nov 2026 11:11:26 +0800
-[console] test
-test [proc] [freemem] [interrupts] [panic] [timer] [env]
+help
+ver xous
 ```
 
-`test panic` deliberately panics. `test timer` has an unconditional busy loop; **there is no cancellation check in that function**. Ctrl-C is not established as a working cancellation path. Exiting tio disconnects only the Mac; power-cycle or hardware reset restarts the board without erasing firmware. A safer future code change is a bounded timer loop using the ticktimer sleep API, verified by compilation.
+For the BIO audio experiment built in this session, the console should also expose the `i2sclock` command. Confirm command availability before running hardware tests; start with `i2sclock status` or the pin audit, not tone playback.
 
+#### F. Keep a recovery copy
+
+The 27 November 2026 backup was kept separately at:
+
+```text
+~/Documents/Code/baobab-xous-backup/
+    loader.uf2
+    xous.uf2
+    apps.uf2
+```
+
+Do not overwrite this backup when rebuilding. Keep a copy of the new three-image set and its SHA-256 list as well.
+
+#### Security and safety notes
+
+- This procedure is for the already-audited development Dabao discussed in this notebook. It is not a generic recipe for an arbitrary production Baochip.
+- These images were signed with the local development key `devkey/dev.key`. Boot1's developer-key policy can invoke irreversible secret erasure. Treat this as a development-device operation; do not experiment on a provisioned production device.
+- Do not run `self_destruct`, `lockdown`, unreviewed IFR commands, or direct RRAM register writes as part of firmware updating.
+- Never interrupt a transfer intentionally. If a copy or volume operation fails, record which image was being transferred and inspect Boot1 state before retrying.
+- Updating loader, kernel and app partitions does not rewrite immutable Boot0.
+
+Previous console observations from the initial November build remain below where relevant.
 ## Xous processes and memory (observed)
 
 `test proc` reported eight processes:
