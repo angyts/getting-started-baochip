@@ -288,7 +288,15 @@ If the sender reports failed blocks, retries exhausted, or a serial disconnect, 
 - Elapsed time reported: approximately 4 seconds.
 - Final result: `[SUCCESS] All blocks transferred successfully!`
 
-At the time this note was written, `xous.uf2` and `apps.uf2` had **not yet been transferred**. Do not treat the complete firmware update as finished until both also report success.
+The next transfer, `xous.uf2`, also completed successfully over serial on 1 December 2026:
+- 4,579 total blocks.
+- 4,579 successful.
+- 0 failed.
+- 0 retries.
+- Elapsed time reported: approximately 55 seconds.
+- Final result: `[SUCCESS] All blocks transferred successfully!`
+
+At this point, `apps.uf2` is the only remaining image not yet transferred. Do not treat the complete firmware update as finished until it also reports success.
 
 #### E. USB mass-storage method (fallback)
 
