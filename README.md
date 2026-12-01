@@ -346,7 +346,27 @@ help
 ver xous
 ```
 
-For the BIO audio build in this session, check that the `i2sclock` command is present. Start with `i2sclock status` or the pin audit; do not start with tone playback.
+For the BIO audio build in this session, check that the `i2sclock` command is present. The observed runtime checks were:
+
+```text
+[console] i2sclock pintest
+all-low: readback=0x00000000, expected=0x00000000 PASS
+DIN-high: readback=0x01000000, expected=0x01000000 PASS
+LRCLK-high: readback=0x04000000, expected=0x04000000 PASS
+BCLK-high: readback=0x08000000, expected=0x08000000 PASS
+Pin readback audit: 4/4 PASS
+
+[console] i2sclock start
+BIO clock test running: quantum=3070175 Hz, BCLK=1535087 Hz, LRCLK=47971 Hz; DIN held low.
+[console] i2sclock status
+RUNNING: quantum=3070175 Hz, BCLK=1535087 Hz, LRCLK=47971 Hz; DIN low.
+[console] i2sclock stop
+BIO clock test stopped; pins released.
+[console] i2sclock status
+STOPPED
+```
+
+The clock lifecycle and pin readback passed. The printed frequencies are divider-derived estimates, not measured waveforms. These tests do not establish I2S timing or audible amplifier output. Before attempting `i2sclock tone440 512`, reconfirm the amplifier power and wiring, including that the speaker is connected only between OUT+ and OUT-. Do not raise amplitude if silent; use waveform capture to diagnose the signal.
 
 #### G. Keep a recovery copy
 
