@@ -223,11 +223,16 @@ The Boot1 REPL implements the matching `uf2 [base64 data]` command. This is a so
 
 **1. Install the Python dependencies**
 
-From the Xous checkout, activate your project virtual environment if you use one, then run:
+From the Xous checkout (including `xous-recovery`), create a local Python virtual environment if one does not already exist. This avoids modifying Homebrew-managed Python:
 
 ```sh
-python3 -m pip install pyserial progressbar2
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install pyserial progressbar2
+python -c "import serial, progressbar; print('Dependencies OK')"
 ```
+
+The package is named `pyserial`, although its Python import is `serial`. In subsequent terminal sessions, reactivate the existing environment with `source .venv/bin/activate`. If the environment is missing, repeat the creation steps. Do not commit `.venv/` to Git.
 
 **2. Find the Boot1 serial port**
 
