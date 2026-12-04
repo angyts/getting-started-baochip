@@ -8,3 +8,8 @@ The HAT contains panel drive circuitry, RTC and EEPROM. Raw 24-pin FPC carries l
 Logical interface: SPI clock/data/CS, D/C, reset, BUSY input, power and ground; RTC may need separate I2C. Raspberry Pi pin numbers are not Dabao pin numbers. Confirm HAT supply rail and logic voltage, power enable and level shifting. Do not guess 3.3 vs 5 V from connector shape. Firmware: controller-specific reset/init, framebuffer packing, refresh command, bounded BUSY wait, sleep and recovery; verify polarity and full/partial refresh limits. A 250x122 one-bit frame with each row padded to 32 bytes requires 32 x 122 = 3904 bytes; this is illustrative, not confirmed panel geometry. Actual stride/orientation depends on controller.
 
 Test full white/black, checkerboard, text, rotation, partial update only if supported, recovery from timeout and unplug. E-paper retains old pixels after power loss: invalidate approval on boot/reset, display a fresh request identifier, await refresh completion, then require new physical press. Never sign on stale display or display timeout.
+
+
+## BaoBAB prototype update (2026-12-04)
+
+The current BaoBAB uses a blue Chinese e-paper adapter marked 墨水屏驱动板 V1.5, with 24-pin FPC, 3.3 V supply, PC2 MOSI (pin 11), PC0 SCK, PC3 CS1, PB2 DC, PB3 RST and PB4 BUSY. CS2 is unused. This is not the historical Raspberry Pi HAT wiring. MicroPython full refresh and graphics were demonstrated; Xous PC1 failed BUSY assertion and PC2 Xous qualification remains pending. See the [canonical current wiring plan](https://github.com/angyts/BaoBAB/blob/main/hardware/WIRING_PLAN.md). Reserve PC2 and PC3 exclusively for display use.
