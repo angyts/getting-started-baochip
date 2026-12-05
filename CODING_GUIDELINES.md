@@ -1,6 +1,6 @@
 # Coding Guidelines for Baochip Dabao and Xous
 
-> Companion to [the bring-up and security-audit notebook](README.md). Target baseline: Dabao / Baochip-1x **A0**, Xous **v0.10.1**. This is a **project policy and engineering recommendation**, not an official Baochip standard. Recheck upstream APIs and hardware behavior before porting to another board, silicon stepping, or Xous release.
+> Companion to [the bring-up and security-audit notebook](README.md) and [the build/test workflow guide](BUILD_AND_TEST_WORKFLOWS.md). Target baseline: Dabao / Baochip-1x **A0**, Xous **v0.10.1**. This is a **project policy and engineering recommendation**, not an official Baochip standard. Recheck upstream APIs and hardware behavior before porting to another board, silicon stepping, or Xous release.
 
 ## In plain English
 
