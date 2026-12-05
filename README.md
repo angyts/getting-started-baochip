@@ -25,6 +25,7 @@ flowchart TD
 - [Baochip Dabao introduction](https://baochip.com/dabao-intro/)
 - [RV Embedded bare-metal tutorial](https://rvembedded.com/blog_post/11/)
 - [Xous source](https://github.com/betrusted-io/xous-core), checkout `v0.10.1`.
+- [Build and test workflows](BUILD_AND_TEST_WORKFLOWS.md): host tests vs Xous cross-compilation vs full images vs physical hardware.
 - [Baochip RTL RRAM controller](https://github.com/baochip/baochip-1x/blob/main/rtl/modules/rrc/rtl/rrc.sv).
 - All terminal excerpts below came from a single user's development session. The listed source paths refer to the v0.10.1 checkout. No independent measurement of on-chip security enforcement was performed.
 
