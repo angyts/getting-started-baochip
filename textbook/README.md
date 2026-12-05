@@ -6,6 +6,8 @@ Chapters 1–20 consolidate the earlier lessons; 21–30 extend the curriculum. 
 
 ## Expanded reading material
 
+For practical macOS commands and the distinction between host tests, Xous cross-compilation, full image builds and physical validation, see [Build and test workflows](../BUILD_AND_TEST_WORKFLOWS.md).
+
 Read these volumes in order, or jump directly to the topic you need. The original chapter summaries below serve as a quick revision guide.
 
 | Volume | Chapters |
